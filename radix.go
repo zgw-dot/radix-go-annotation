@@ -519,13 +519,18 @@ func (t *Tree) WalkPath(path string, fn WalkFn) {
 // recursiveWalk is used to do a pre-order walk of a node
 // recursively. Returns true if the walk should be aborted
 func recursiveWalk(n *node, fn WalkFn) bool {
+	// Snapshot the outgoing edges before invoking the callback. The
+	// callback may mutate the tree (e.g. delete the current node), which
+	// can shrink or restructure n.edges while we iterate.
+	edges := append([]edge(nil), n.edges...)
+
 	// Visit the leaf values if any
 	if n.leaf != nil && fn(n.leaf.key, n.leaf.val) {
 		return true
 	}
 
 	// Recurse on the children
-	for _, e := range n.edges {
+	for _, e := range edges {
 		if recursiveWalk(e.node, fn) {
 			return true
 		}
